@@ -13,6 +13,14 @@
   Commit that file with the rest of `.claude/`. `--check` shows the merge and
   any conflicts. The manual "restore settings after update" steps in projects'
   `project.md` can go.
+- `bootstrap.py` repairs the frontmatter of the commands `openspec init --tools
+  claude` generates. They carried an unquoted `name: OpenSpec: Apply`, which
+  is not valid YAML, plus `name`, `category` and `tags` keys Claude Code
+  commands do not take, so they failed `validate_frontmatter.py` and loaded
+  without their descriptions. The new `validate_frontmatter.py --fix`, which
+  bootstrap runs on install and at every session start, drops those three keys
+  from files under `.claude/commands/openspec/` that carry the
+  `<!-- OPENSPEC:START -->` marker. It rewrites no other file.
 
 ### Fixed
 

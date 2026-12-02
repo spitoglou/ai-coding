@@ -122,3 +122,74 @@ def test_missing_model_is_a_warning_not_an_error(project: Path):
     v = run_script(project, "validate_frontmatter.py")
     assert v.returncode == 0, v.stdout
     assert "no 'model' pin" in v.stdout
+
+
+# --- OpenSpec-generated commands (REQ-AIC-010) -------------------------------
+
+OPENSPEC_GENERATED = """---
+name: OpenSpec: Apply
+description: Implement an approved OpenSpec change and keep tasks in sync.
+category: OpenSpec
+tags: [openspec, apply]
+---
+<!-- OPENSPEC:START -->
+**Guardrails**
+- Keep changes tightly scoped.
+<!-- OPENSPEC:END -->
+"""
+
+
+def write_openspec_command(project: Path, name: str = "apply", newline: str = "\n") -> Path:
+    path = project / ".claude/commands/openspec" / f"{name}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(OPENSPEC_GENERATED.replace("\n", newline).encode("utf-8"))
+    return path
+
+
+def test_openspec_generated_command_fails_without_fix(project: Path):
+    write_openspec_command(project)
+    v = run_script(project, "validate_frontmatter.py")
+    assert v.returncode == 1
+    assert "commands/openspec/apply.md" in v.stdout
+
+
+def test_fix_repairs_openspec_generated_command(project: Path):
+    path = write_openspec_command(project)
+    v = run_script(project, "validate_frontmatter.py", "--fix")
+    assert v.returncode == 0, v.stdout
+    assert "Repaired" in v.stdout
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith(
+        "---\ndescription: Implement an approved OpenSpec change and keep tasks in sync.\n---\n"
+    )
+    # The managed body is untouched, so `openspec update` keeps working.
+    assert text.endswith(OPENSPEC_GENERATED.split("---\n", 2)[2])
+    # A second run has nothing left to do.
+    v2 = run_script(project, "validate_frontmatter.py", "--fix")
+    assert "Repaired" not in v2.stdout
+
+
+def test_fix_keeps_crlf(project: Path):
+    path = write_openspec_command(project, newline="\r\n")
+    assert run_script(project, "validate_frontmatter.py", "--fix").returncode == 0
+    raw = path.read_bytes()
+    assert b"name:" not in raw
+    assert raw.count(b"\n") == raw.count(b"\r\n")
+
+
+def test_fix_leaves_hand_written_commands_alone(project: Path):
+    """Only files carrying the OpenSpec marker are repaired; others are reported."""
+    path = write_command(project, "mine", "name: Mine\ndescription: My command.\n")
+    before = path.read_bytes()
+    v = run_script(project, "validate_frontmatter.py", "--fix")
+    assert v.returncode == 1
+    assert "unsupported frontmatter key 'name'" in v.stdout
+    assert path.read_bytes() == before
+
+
+def test_bootstrap_repairs_openspec_commands(project: Path):
+    path = write_openspec_command(project, "proposal")
+    r = run_script(project, "bootstrap.py")
+    assert r.returncode == 0, r.stderr
+    assert "category:" not in path.read_text(encoding="utf-8")
+    assert run_script(project, "validate_frontmatter.py").returncode == 0

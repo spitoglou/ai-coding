@@ -79,8 +79,10 @@ def main() -> int:
     # agent is missing from the registry (or the command loses its description)
     # with no error until something tries to use it, so surface it here.
     # Non-fatal: one bad definition must not block the rest of setup.
+    # --fix repairs the frontmatter `openspec init` generates for its commands
+    # (and only those files) before validating.
     if Path(VALIDATE_FRONTMATTER).exists():
-        result = subprocess.run(["uv", "run", "--script", VALIDATE_FRONTMATTER])
+        result = subprocess.run(["uv", "run", "--script", VALIDATE_FRONTMATTER, "--fix"])
         if result.returncode != 0:
             print(
                 "⚠️  The definitions above will NOT load correctly. Fix their "

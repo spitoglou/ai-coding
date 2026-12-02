@@ -214,6 +214,16 @@ uv run --script $SC/validate_frontmatter.py
   value containing `: ` (e.g. `description: Review. Modes: scan`), which YAML
   reads as a second mapping key; quote the value. Run `validate_frontmatter.py`
   after editing agents or commands.
+- **Command frontmatter:** only `description`, `argument-hint`, `allowed-tools`,
+  `model` and `disable-model-invocation` are supported.
+- **OpenSpec's generated commands:** `openspec init --tools claude` writes
+  `.claude/commands/openspec/*.md` with an unquoted `name: OpenSpec: Apply`
+  and `category`/`tags` keys, which fail validation. You do not need to edit
+  them: `bootstrap.py` (install and every session start) runs
+  `validate_frontmatter.py --fix`, which drops those three keys from files that
+  carry the `<!-- OPENSPEC:START -->` marker and leaves the rest of each file,
+  including the block `openspec update` manages, as it was. No other file is
+  ever rewritten; their problems are only reported.
 - **Report categories:** add directories under `.claude/reports/` and a
   matching section in `_registry-template.md` to track new report types.
 

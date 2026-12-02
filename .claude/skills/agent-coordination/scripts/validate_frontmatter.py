@@ -22,13 +22,23 @@ This script parses each block with a real YAML parser (rather than guessing at
 the syntax) and additionally checks the key sets, so this class of error fails
 loudly at install time.
 
+With --fix it first repairs the one known generator of bad frontmatter:
+`openspec init --tools claude` writes `.claude/commands/openspec/*.md` with an
+unquoted `name: OpenSpec: Apply` plus `category` and `tags`, none of which are
+command keys. Only files under commands/openspec/ that carry the
+`<!-- OPENSPEC:START -->` marker are touched: those three lines are dropped
+from the frontmatter and the rest of the file is kept byte for byte, so
+`openspec update` still finds its managed block. Every other file is only ever
+reported, never rewritten. bootstrap.py runs with --fix.
+
 Usage:
-    uv run --script validate_frontmatter.py [--claude-dir .claude] [--strict]
+    uv run --script validate_frontmatter.py [--claude-dir .claude] [--strict] [--fix]
 
 Exit code: 0 if no errors, 1 if any errors. With --strict, warnings also fail.
 """
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -50,6 +60,39 @@ COLON_HINT = (
     "a value containing ': ' must be quoted — e.g. "
     'description: "Review. Modes: scan (OWASP)"'
 )
+
+
+OPENSPEC_MARKER = "<!-- OPENSPEC:START -->"
+# Keys `openspec init --tools claude` adds that Claude Code commands do not take.
+OPENSPEC_EXTRA_KEY = re.compile(r"^(name|category|tags)\s*:")
+
+
+def repair_openspec_commands(claude_dir: Path) -> list[Path]:
+    """Strip OpenSpec's unsupported keys from its generated commands.
+
+    Returns the files rewritten. A file is rewritten only when it carries the
+    OpenSpec marker and its frontmatter has one of those keys at top level.
+    """
+    repaired: list[Path] = []
+    openspec_dir = claude_dir / "commands" / "openspec"
+    if not openspec_dir.is_dir():
+        return repaired
+    for path in sorted(openspec_dir.glob("*.md")):
+        text = path.read_bytes().decode("utf-8")
+        if OPENSPEC_MARKER not in text:
+            continue
+        lines = text.splitlines(keepends=True)
+        if not lines or lines[0].strip() != "---":
+            continue
+        end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+        if end is None:
+            continue
+        kept = [ln for ln in lines[1:end] if not OPENSPEC_EXTRA_KEY.match(ln)]
+        if len(kept) == end - 1:
+            continue
+        path.write_bytes("".join([lines[0], *kept, *lines[end:]]).encode("utf-8"))
+        repaired.append(path)
+    return repaired
 
 
 def split_frontmatter(text: str) -> str | None:
@@ -153,7 +196,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate agent/command frontmatter")
     parser.add_argument("--claude-dir", default=".claude")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as failures")
+    parser.add_argument(
+        "--fix", action="store_true",
+        help="First repair the frontmatter `openspec init` generates for its commands",
+    )
     args = parser.parse_args(argv)
+
+    if args.fix:
+        for path in repair_openspec_commands(Path(args.claude_dir)):
+            print(f"🔧 Repaired OpenSpec-generated frontmatter: {path.as_posix()}")
 
     errors, warnings = validate(Path(args.claude_dir))
 
