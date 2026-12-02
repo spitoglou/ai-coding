@@ -79,7 +79,9 @@ uv run --script install.py --check /path/to/your-project  # preview an update, c
 The toolkit is a **generic core** plus one project-specific file,
 `.claude/project.md`. Re-run `install.py` any time to pull core updates — your
 `project.md`, reports, registries, and any files you added are never
-overwritten. Run `/adapt` (or `adapt.py`) to (re)generate `project.md` for your
+overwritten, and `.claude/settings.json` is merged so your own plugins, env and
+hooks survive (`--prefer-core` settles a conflicting value in the core's
+favour). Run `/adapt` (or `adapt.py`) to (re)generate `project.md` for your
 project's toolchain and conventions. See
 [Getting Started](.claude/GETTING_STARTED.md) for the full model.
 

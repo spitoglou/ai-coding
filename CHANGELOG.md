@@ -1,5 +1,19 @@
 ## Unreleased
 
+### Changed
+
+- `install.py` merges `.claude/settings.json` on update instead of overwriting
+  it. Projects' own `enabledPlugins`, `env`, `permissions` and hooks (such as
+  the PreToolUse `block-ai-attribution.py` wiring) used to be dropped silently
+  on every update. Core entries are now refreshed and project entries kept; a
+  value both sides set differently is reported and the project's is kept
+  unless `--prefer-core` is passed. Each install records the core settings it
+  applied in `.claude/settings.core.json`, the baseline for the next merge, so
+  a changed or removed core hook is replaced rather than left running twice.
+  Commit that file with the rest of `.claude/`. `--check` shows the merge and
+  any conflicts. The manual "restore settings after update" steps in projects'
+  `project.md` can go.
+
 ### Fixed
 
 - `install.py --check` no longer crashes on a first install. On a repository

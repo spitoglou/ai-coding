@@ -80,7 +80,8 @@ place without losing your adaptations.
 
 | Layer | Files | On update (`install.py`) |
 |-------|-------|--------------------------|
-| **Core** (toolkit-owned) | `agents/`, `commands/`, `skills/`, `hooks/`, scripts, `settings.json`, `VERSION` | Overwritten |
+| **Core** (toolkit-owned) | `agents/`, `commands/`, `skills/`, `hooks/`, scripts, `VERSION` | Overwritten |
+| **Shared** | `settings.json` | Merged (see below) |
 | **Specifics** (yours) | `.claude/project.md` | Preserved |
 | **Runtime** (generated) | `reports/*`, `settings.local.json` | Preserved |
 | **Your additions** | any file you add (e.g. `commands/my-cmd.md`) | Kept (never deleted) |
@@ -89,6 +90,26 @@ place without losing your adaptations.
 conventions, and domain live. Core files **reference** it instead of hard-coding
 details, so an agent reads project specifics from there. See *Adapting to Your
 Project* below.
+
+### How `settings.json` is merged
+
+`settings.json` holds both the core's entries (the `SessionStart` hook) and
+yours (plugins, `env`, `permissions`, extra hooks such as a PreToolUse guard).
+An update merges the two instead of overwriting:
+
+- Your entries that the core does not define are kept as they are.
+- Core entries are refreshed: a core hook whose command changed is replaced,
+  and one the core dropped is removed.
+- A core entry you deleted (for example the `SessionStart` hook, to disable
+  it) stays deleted.
+- Where you and the core set the same value differently, the update prints the
+  key and keeps **your** value. Re-run with `--prefer-core` to take the core's.
+- A `settings.json` that is not valid JSON is left untouched, with a warning.
+
+To tell those cases apart, each install records the core settings it applied
+in `.claude/settings.core.json`. Commit it with the rest of `.claude/`, and do
+not edit it. Add your own hooks as their own entries rather than editing the
+core's, so a core change never has to be weighed against yours.
 
 ## Installing into Your Project
 
@@ -104,8 +125,10 @@ uv run --script install.py --check /path/to/your-project  # preview what an upda
 This copies the core into the target, bootstraps runtime state, and adapts to
 the project (see below). Re-run any time to pull core updates — your
 `project.md`, reports, registries, and any files you added are never
-overwritten. `--check` shows a file-level preview first: `~` overwritten,
-`+` added, `=` your file left untouched.
+overwritten, and your entries in `settings.json` are merged, not replaced.
+`--check` shows a file-level preview first: `~` overwritten (or merged, for
+`settings.json`, with any conflicts listed), `+` added, `=` your file left
+untouched. It works on a first install too, listing what would be added.
 
 **Manual copy:** copy `.claude/` into your project, then bootstrap:
 
