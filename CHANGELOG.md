@@ -21,6 +21,12 @@
   bootstrap runs on install and at every session start, drops those three keys
   from files under `.claude/commands/openspec/` that carry the
   `<!-- OPENSPEC:START -->` marker. It rewrites no other file.
+- `/adapt` now says the `@.claude/project.md` import in `CLAUDE.md` must be
+  bare. Claude Code ignores an import inside backticks or a code block, so a
+  profile imported that way never loaded, with no error. `/adapt` ends with a
+  new check, `adapt.py --check-import`, which passes only when `CLAUDE.md`
+  holds a live import outside code spans and blocks, and says what is wrong
+  otherwise.
 
 ### Fixed
 

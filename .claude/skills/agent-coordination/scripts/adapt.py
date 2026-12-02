@@ -15,10 +15,17 @@ changes, in the file's own newline style, so a session start on an unchanged
 project leaves it untouched. The richer, judgement-based adaptation is done by
 the `/adapt` command.
 
+--check-import verifies instead: it exits 0 only if CLAUDE.md imports
+@.claude/project.md where Claude Code will follow it, i.e. outside every code
+span and code block, and writes nothing. An import in backticks is inert and
+the profile silently never loads.
+
 Usage: run from the project root
     uv run --script adapt.py
+    uv run --script adapt.py --check-import
 """
 
+import argparse
 import re
 import sys
 import tomllib
@@ -145,7 +152,62 @@ def splice_block(text: str, block: str, newline: str = "\n") -> str:
     return text[:start_i] + ("\n" + block).replace("\n", newline) + text[end_i:]
 
 
-def main() -> int:
+PROFILE_IMPORT = "@.claude/project.md"
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+CODE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
+LIVE_IMPORT_RE = re.compile(r"(?<![\w@`/])@\.claude/project\.md(?![\w-])")
+
+
+def check_import(claude_md: Path) -> tuple[bool, str]:
+    """Return (ok, message): does CLAUDE.md import the profile where it loads?
+
+    Claude Code does not follow an @path import inside a code span or a code
+    block, so those mentions are reported rather than counted.
+    """
+    bare = f"Add this line to CLAUDE.md, bare (no backticks, no code block):\n   {PROFILE_IMPORT}"
+    if not claude_md.exists():
+        return False, f"❌ No CLAUDE.md here, so nothing imports the profile. {bare}"
+    fence = None
+    live = in_block = in_span = False
+    for line in claude_md.read_text(encoding="utf-8").splitlines():
+        m = FENCE_RE.match(line)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            elif PROFILE_IMPORT in line:
+                in_block = True
+            continue
+        if m:
+            fence = m.group(1)
+            continue
+        outside_code = CODE_SPAN_RE.sub("", line)
+        if PROFILE_IMPORT in line and PROFILE_IMPORT not in outside_code:
+            in_span = True
+        if LIVE_IMPORT_RE.search(outside_code):
+            live = True
+    if live:
+        return True, f"✅ CLAUDE.md imports {PROFILE_IMPORT}: the profile loads in every session"
+    where = " and ".join(
+        w for w, hit in (("backticks", in_span), ("a code block", in_block)) if hit
+    )
+    if where:
+        return False, (f"❌ CLAUDE.md mentions {PROFILE_IMPORT} only inside {where}, which "
+                       f"Claude Code does not import: the profile never loads. {bare}")
+    return False, f"❌ CLAUDE.md has no {PROFILE_IMPORT} import. {bare}"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Adapt the toolkit core to this project")
+    parser.add_argument(
+        "--check-import", action="store_true",
+        help="Only verify that CLAUDE.md imports .claude/project.md live; write nothing",
+    )
+    args = parser.parse_args(argv)
+    if args.check_import:
+        ok, message = check_import(Path("CLAUDE.md"))
+        print(message)
+        return 0 if ok else 1
+
     claude_dir = Path(".claude")
     project_md = claude_dir / "project.md"
     template = claude_dir / "project-template.md"

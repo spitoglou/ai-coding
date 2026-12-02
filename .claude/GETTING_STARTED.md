@@ -158,7 +158,10 @@ Two passes keep `.claude/project.md` current:
 2. **Judgement-based** — the `/adapt` command has an agent read the repo and
    fill in the free-form **Project-specific notes** (architecture, conventions,
    domain). Run it once after install, and again (`/adapt --refresh`) when the
-   project changes.
+   project changes. It also makes sure `CLAUDE.md` imports the profile with a
+   bare `@.claude/project.md` line. An import inside backticks or a code block
+   is ignored by Claude Code, so `/adapt` ends by running
+   `adapt.py --check-import`, which fails unless the import is live.
 
 Only the managed block is regenerated; your notes below it are always preserved.
 If an auto-detected command is wrong, record the correct one under *Toolchain

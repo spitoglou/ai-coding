@@ -48,9 +48,31 @@ than duplicating them.
 4. **If commands were wrong**, record the correct ones under *Toolchain
    overrides* (these take precedence) rather than editing the managed block.
 
-5. **Point CLAUDE.md at the profile** (one time). Ensure the project's
-   `CLAUDE.md` tells agents to read project specifics from `@.claude/project.md`.
-   Add a short line if missing; do not duplicate.
+5. **Import the profile from CLAUDE.md** (one time). The project's `CLAUDE.md`
+   must contain the import as plain text, on a line of its own, exactly as
+   written in the block below; add it if missing and do not duplicate it.
+
+   > **The import must be bare.** Claude Code ignores an `@path` import that
+   > sits inside backticks or a code block. Written as code (with backticks
+   > around it, or inside a fenced block), the line looks right but is inert,
+   > and the profile silently never reaches a session. Do not wrap it in code
+   > formatting, even though this page shows it in one.
+
+   The line to add to `CLAUDE.md` (copy the text, not the fence):
+
+   ```text
+   @.claude/project.md
+   ```
+
+6. **Verify the profile loads.** Run the check; it reads `CLAUDE.md`, ignores
+   anything in code spans or code blocks, and fails if no live import remains:
+
+   ```bash
+   uv run --script .claude/skills/agent-coordination/scripts/adapt.py --check-import
+   ```
+
+   It must print ✅. On ❌, fix `CLAUDE.md` as it says and run it again. Do not
+   report `/adapt` as done while it fails.
 
 ## Rules
 
@@ -63,5 +85,6 @@ than duplicating them.
 
 ## Output
 
-A populated, current `.claude/project.md`. Report a short summary of what you set
-or changed.
+A populated, current `.claude/project.md`, imported live from `CLAUDE.md`.
+Report a short summary of what you set or changed, and the result of the
+step 6 check.

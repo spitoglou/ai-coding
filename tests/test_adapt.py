@@ -219,3 +219,62 @@ def test_typecheck_dependency_outranks_tool_section(tmp_path: Path):
     # basedpyright reads [tool.pyright] too, so that section must not win.
     row = adapt_pyproject(tmp_path, '[dependency-groups]\ndev = ["basedpyright"]\n\n[tool.pyright]\nstrict = ["src"]\n')
     assert "`uv run basedpyright`" in row
+
+
+# --- --check-import: CLAUDE.md must import the profile live (REQ-AIC-013) ----
+
+def check_import(project: Path, claude_md: str | None):
+    if claude_md is not None:
+        (project / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+    return subprocess.run(
+        ["uv", "run", "--script", ADAPT_REL, "--check-import"], cwd=project,
+        capture_output=True, text=True, encoding="utf-8",
+    )
+
+
+def test_check_import_accepts_bare_line(tmp_path: Path):
+    project = make_project(tmp_path)
+    r = check_import(project, "# Project\n\n@.claude/project.md\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "loads" in r.stdout
+
+
+def test_check_import_accepts_import_inside_prose(tmp_path: Path):
+    project = make_project(tmp_path)
+    r = check_import(project, "Project specifics live in @.claude/project.md.\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_check_import_rejects_backticked_import(tmp_path: Path):
+    """The surginurse-ai failure: the import in backticks is never loaded."""
+    project = make_project(tmp_path)
+    r = check_import(project, "Read project specifics from `@.claude/project.md`.\n")
+    assert r.returncode == 1
+    assert "backticks" in r.stdout
+
+
+def test_check_import_rejects_import_in_code_block(tmp_path: Path):
+    project = make_project(tmp_path)
+    r = check_import(project, "Add this:\n\n```\n@.claude/project.md\n```\n")
+    assert r.returncode == 1
+    assert "code block" in r.stdout
+
+
+def test_check_import_rejects_missing_import(tmp_path: Path):
+    project = make_project(tmp_path)
+    r = check_import(project, "# Project\n")
+    assert r.returncode == 1
+    assert "no @.claude/project.md import" in r.stdout
+
+
+def test_check_import_rejects_missing_claude_md(tmp_path: Path):
+    project = make_project(tmp_path)
+    r = check_import(project, None)
+    assert r.returncode == 1
+    assert "CLAUDE.md" in r.stdout
+
+
+def test_check_import_does_not_write_project_md(tmp_path: Path):
+    project = make_project(tmp_path)
+    check_import(project, "@.claude/project.md\n")
+    assert not (project / ".claude/project.md").exists()
