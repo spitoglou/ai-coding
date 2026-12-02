@@ -66,14 +66,21 @@ def do_check(target_claude: Path) -> int:
         target_version = vfile.read_text(encoding="utf-8").strip()
 
     print(f"Core version:   source v{read_version()}  |  target v{target_version}")
-    print("Changes an update would apply to the core (project.md/reports untouched):")
 
     label = {
         "changed": "~ {} (overwritten)",
         "added": "+ {} (added)",
         "kept": "= {} (yours, kept)",
     }
-    rows = sorted(diff_tree(SRC_CLAUDE, target_claude), key=lambda x: str(x[1]))
+    if target_claude.is_dir():
+        print("Changes an update would apply to the core (project.md/reports untouched):")
+        rows = sorted(diff_tree(SRC_CLAUDE, target_claude), key=lambda x: str(x[1]))
+    else:
+        # dircmp lists both sides eagerly, so a missing target raises
+        # FileNotFoundError; on a first install everything core is an addition.
+        print("No .claude/ in the target yet: first install. It would add:")
+        rows = [("added", Path(p.name)) for p in sorted(SRC_CLAUDE.iterdir())
+                if p.name not in PRESERVED]
     if not rows:
         print("  (none — core is up to date)")
     else:

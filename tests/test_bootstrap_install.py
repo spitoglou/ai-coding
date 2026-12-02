@@ -92,3 +92,23 @@ def test_install_check_is_read_only(tmp_path: Path):
     # Up-to-date core reports no changes and touches nothing.
     assert "up to date" in r.stdout
     assert (target / ".claude/project.md").read_text(encoding="utf-8") == before
+
+
+def test_install_check_on_first_install(tmp_path: Path):
+    """--check on a repository with no .claude/ yet previews, writes nothing.
+
+    filecmp.dircmp listed the missing target directory and raised
+    FileNotFoundError, so the check-first flow only worked for updates.
+    """
+    target = tmp_path / "app"
+    target.mkdir()
+    r = subprocess.run(["uv", "run", "--script", "install.py", "--check", str(target)],
+                       cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert "target vnone" in r.stdout
+    assert "first install" in r.stdout
+    assert "+ agents (added)" in r.stdout
+    assert "+ settings.json (added)" in r.stdout
+    # Project-owned names are never listed as core additions.
+    assert "project.md (added)" not in r.stdout
+    assert not (target / ".claude").exists()

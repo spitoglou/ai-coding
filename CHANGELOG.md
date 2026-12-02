@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- `install.py --check` no longer crashes on a first install. On a repository
+  with no `.claude/` yet it raised `FileNotFoundError` from `filecmp`, so the
+  check-first flow only worked for updates. It now reports a first install and
+  lists the core items it would add.
 - `adapt.py` no longer leaves `.claude/project.md` dirty after every session
   start. It rewrote the `CORE:AUTODETECT` block unconditionally with today's
   date, so each new day produced a one-line diff that had to be reverted before
