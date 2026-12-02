@@ -52,6 +52,13 @@
   step instead of running mypy. Python targets whose row changes get one
   AUTODETECT rewrite on their next session start.
 
+### Development
+
+- This repository's dev dependencies (pytest, commitizen) move from the
+  deprecated `[tool.uv] dev-dependencies` to `[dependency-groups] dev`, so uv
+  no longer prints a deprecation warning on every command. Nothing changes for
+  projects the kit is installed into.
+
 ## v0.3.0 (2026-08-15)
 
 ### Migration required
