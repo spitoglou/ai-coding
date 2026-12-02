@@ -1,7 +1,7 @@
 # development-tooling Specification
 
 ## Purpose
-TBD - created by archiving change update-dev-dependency-group. Update Purpose after archive.
+How this repository's own development environment is declared, so a fresh clone gets its test and release tools from `uv sync` without warnings. It covers the kit's repository only; nothing here is installed into target projects.
 ## Requirements
 ### Requirement: Dev dependencies in a standard dependency group
 The repository SHALL declare its development tools (pytest, commitizen) in the PEP 735

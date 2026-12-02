@@ -1,7 +1,7 @@
 # project-adaptation Specification
 
 ## Purpose
-TBD - created by archiving change update-adapt-write-only-on-change. Update Purpose after archive.
+`adapt.py` keeps the managed `CORE:AUTODETECT` block in a target's `.claude/project.md` true to the toolchain it detects (project type, test, lint, type-check and build commands), and does so without churning the file: it writes only when a detected value changes, in the file's own line endings. The `/adapt` command adds the judgement-based project notes below that block and makes sure `CLAUDE.md` imports the profile live, so every session loads it. Everything outside the managed block belongs to the project and is out of scope here.
 ## Requirements
 ### Requirement: AUTODETECT block written only on a real change
 `adapt.py` SHALL rewrite the `CORE:AUTODETECT` block in `.claude/project.md` only when a

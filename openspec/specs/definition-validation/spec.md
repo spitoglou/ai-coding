@@ -1,7 +1,7 @@
 # definition-validation Specification
 
 ## Purpose
-TBD - created by archiving change update-repair-openspec-command-frontmatter. Update Purpose after archive.
+`validate_frontmatter.py` turns agent and command definitions that Claude Code would silently fail to load into loud errors at install time and at every session start, and repairs the one known generator of such definitions, the command files `openspec init` writes. It never rewrites a definition it did not recognise as generated; those are only reported.
 ## Requirements
 ### Requirement: OpenSpec-generated command frontmatter repaired
 `validate_frontmatter.py --fix` SHALL, before validating, rewrite the frontmatter of each

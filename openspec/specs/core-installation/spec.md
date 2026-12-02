@@ -1,7 +1,7 @@
 # core-installation Specification
 
 ## Purpose
-TBD - created by archiving change fix-install-check-first-install. Update Purpose after archive.
+`install.py` copies the toolkit's generic `.claude/` core into a target repository and later updates it in place. Core files are overwritten, the shared `settings.json` is merged so a project's own entries survive, and what the project owns (`project.md`, reports, `settings.local.json`, files it adds) is never touched. `--check` previews a first install or an update without writing. What happens after the copy (bootstrap, adaptation) is covered by `project-adaptation` and `definition-validation`.
 ## Requirements
 ### Requirement: Preview of a first install
 `install.py --check <target>` SHALL work on a target that has no `.claude/` directory yet:
